@@ -24,35 +24,40 @@ func NewCertificateCollector(certificateContextManager certificateContextManager
 	}
 }
 
-func (c *collector) AppendCertsFromDir(ctx context.Context, certPool *x509.CertPool, dir string) error {
-	return c.appendCertsFromDirRecursive(ctx, certPool, dir)
+// AppendCertsFromDir adds the PEM certificates of every file under dir, recursively, to certPool.
+// It returns the number of files loaded. Any file that holds no PEM certificate is an error.
+func (c *collector) AppendCertsFromDir(ctx context.Context, certPool *x509.CertPool, dir string) (int, error) {
+	loaded := 0
+	err := c.appendCertsFromDirRecursive(ctx, certPool, dir, &loaded)
+	return loaded, err
 }
 
-func (c *collector) appendCertsFromDirRecursive(ctx context.Context, certPool *x509.CertPool, dir string) error {
+func (c *collector) appendCertsFromDirRecursive(ctx context.Context, certPool *x509.CertPool, dir string, loaded *int) error {
 	sessionID := c.certificateContextManager.ExtractSessionID(ctx)
 	logger := gmlog.NewLogger("appendCertsFromDirRecursive", sessionID)
 
 	files, err := os.ReadDir(dir)
 	if err != nil {
-		return fmt.Errorf("failed reading directory: %w", err)
+		return fmt.Errorf("failed reading directory %s: %w", dir, err)
 	}
 
 	for _, file := range files {
 		filePath := filepath.Join(dir, file.Name())
 
 		if file.IsDir() {
-			if err := c.appendCertsFromDirRecursive(ctx, certPool, filePath); err != nil {
+			if err := c.appendCertsFromDirRecursive(ctx, certPool, filePath, loaded); err != nil {
 				return err
 			}
 		} else {
 			content, err := os.ReadFile(filePath)
 			if err != nil {
-				return fmt.Errorf("failed reading file %s: %w", file.Name(), err)
+				return fmt.Errorf("failed reading file %s: %w", filePath, err)
 			}
 
 			if ok := certPool.AppendCertsFromPEM(content); !ok {
 				return fmt.Errorf("failed to parse client ca cert from file: %s", filePath)
 			}
+			*loaded++
 			logger.Infof("Successfully loaded certificate: %s", filePath)
 		}
 	}

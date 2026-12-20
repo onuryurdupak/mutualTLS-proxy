@@ -1,2 +1,5 @@
-mutualTLS-proxy_x64
-mutualTLS-proxy_x64.exe
+*__debug_bin
+.idea/*
+mutualTLS-proxy_win_x64.exe
+mutualTLS-proxy_linux_x64
+mutualTLS-proxy_darwin_arm64

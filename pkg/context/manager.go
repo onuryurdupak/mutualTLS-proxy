@@ -21,9 +21,6 @@ func (w *manager) InjectSessionID(ctx context.Context, sessionID string) context
 }
 
 func (w *manager) ExtractSessionID(ctx context.Context) string {
-	rawData := ctx.Value(keyNameSessionID)
-	if rawData == nil {
-		return ""
-	}
-	return rawData.(string)
+	sessionID, _ := ctx.Value(keyNameSessionID).(string)
+	return sessionID
 }
